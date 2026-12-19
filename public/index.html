@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wayweather · Route forecast</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f8fc;color:#142944;font:15px system-ui,sans-serif}
+.wrap{width:min(1180px,92%);margin:auto}header{background:white}nav,.flex,.brand,button,.units,.condition{display:flex;align-items:center}nav,.flex{justify-content:space-between}nav{height:72px}.brand{font-size:23px;font-weight:800;letter-spacing:-1px;gap:9px}.units{padding:4px;border-radius:11px;background:#eef3f9}
+button,select,input{font:inherit;color:inherit;cursor:pointer}button{justify-content:center;border:none;background:none;font-size:14px;font-weight:600;padding:9px 13px;gap:8px;border-radius:8px}button:hover{background:#e5efff}.units button{padding:6px 14px;color:#546881}.units .on{background:white;box-shadow:0 1px 4px #14294422;color:#1963d8}
+.hero{background:#e3f3ff url(/scene.svg) center/100% 100% no-repeat;height:260px;padding-top:51px}h1{margin:0;font-size:clamp(34px,3.5vw,52px);letter-spacing:-2px;line-height:1.16}.hero p{font-size:17px;color:#405c76;margin-top:13px}
+main.wrap{margin-top:-37px}.panel,form{background:white;border:1px solid #dfe6ee;border-radius:18px;box-shadow:0 4px 14px #18385206;overflow:hidden}
+form{display:grid;grid-template-columns:1fr 1fr 1.22fr 1.22fr auto;gap:14px;padding:24px;align-items:end;box-shadow:0 6px 22px #1838520c}label{font-size:13px;font-weight:650;min-width:0}label span{color:#62758a;font-weight:500}
+input,select{display:block;width:100%;height:47px;border:1px solid #ced9e5;border-radius:9px;padding:0 10px;background:white;font-weight:500;font-size:14px;margin-top:8px;min-width:0}
+.primary{background:#1865df;color:white;height:47px;padding:0 20px}.primary:hover{background:#1153be}
+.grid{display:grid;grid-template-columns:1.5fr 1fr;gap:24px;margin:28px auto;align-items:start}
+h2{margin:0;font-size:21px;letter-spacing:-.6px}.heading{padding:22px 24px}.badge{color:#215eb4;background:#eaf3ff;font-size:13px;font-weight:600;padding:5px 10px;border-radius:20px}
+.row{display:grid;grid-template-columns:20px 1.35fr 1fr .65fr .82fr;gap:9px;align-items:center;min-height:88px;padding:12px 20px;border-top:1px solid #e9edf3;position:relative;cursor:pointer}
+.row:hover,.row.active{background:#f0f7ff}.dot{position:relative;width:13px;height:13px;border-radius:50%;border:3px solid #256ce0;background:white;z-index:1;justify-self:center}
+.row:before{content:"";position:absolute;top:0;bottom:0;left:29px;border-left:2px dashed #a9c8f6}.row:first-child:before{top:50%}.row:last-child:before{bottom:50%}.row:first-child .dot,.row:last-child .dot{background:#2068de;border:2px solid white;box-shadow:0 0 0 2px #2068de}
+small,.sub,footer{display:block;color:#607289;font-size:13px;margin-top:4px}.condition{gap:7px;font-size:21px;font-weight:650}.metric{display:flex;align-items:center;gap:5px;font-size:13px;white-space:nowrap}.metric svg{width:18px}.map{position:relative;overflow:hidden}.map>svg{display:block;width:100%}.zoom{position:absolute;right:12px;bottom:12px;background:white;border-radius:8px;box-shadow:0 2px 8px #1233}.zoom button{width:34px;height:34px;font-size:19px}
+aside{position:sticky;top:15px}.summary{padding:18px 22px;line-height:1.65}.summary b{font-size:15px}a{color:#2565b8}footer{padding-bottom:25px}#notice{color:#925212;margin-top:12px}#notice:empty{display:none}
+@media(max-width:1100px){form{grid-template-columns:1fr 1fr}form button{grid-column:span 2}.grid{grid-template-columns:1fr}.hero{background-size:120% 100%;background-position:40%}.map>svg{max-height:430px}.map{background:#e1efd9}}
+@media(max-width:650px){nav{height:60px}.brand{font-size:19px}.hero{padding-top:22px;height:250px;background-size:150% 144px;background-position:90% bottom}.hero p{font-size:14px;margin:6px 0}h1{font-size:min(7vw,31px);letter-spacing:-1px}main.wrap{margin-top:-19px}form{padding:14px;gap:12px 8px}select,input{padding:0 3px;font-size:12px}input{font-size:11px}.heading{padding:17px 14px}h2{font-size:18px}.row{grid-template-columns:14px 1fr 90px 65px;gap:4px;padding:13px 9px;font-size:13px}.row:before{left:15px}.row>:nth-child(-n+3){grid-row:span 2}.condition{font-size:17px;gap:2px}.condition svg{width:32px}.metric,small{font-size:11px}.metric svg{width:14px}.grid{margin-top:18px}.badge{font-size:11px}}
+</style>
+<header><nav class="wrap"><div class="brand"><svg width="45" height="43" viewBox="0 0 48 44"><circle cx="32" cy="13" r="11" fill="#ffb82e"/><path fill="#1969e5" d="M10 37a10 10 0 0 1-1-20A13 13 0 0 1 34 18a10 10 0 1 1 3 19Z"/><path fill="white" d="M11 38C11 29 32 29 23 21C37 28 19 32 25 38"/></svg>Wayweather</div><div class="units"><button id="c" class="on">°C</button><button id="f">°F</button></div></nav></header>
+<div class="hero"><div class="wrap"><h1>Weather along your route</h1><p>See the forecast at each stop, timed to your trip.</p></div></div>
+<main class="wrap">
+<form id="planner">
+<label>From<select id="origin"></select></label><label>To<select id="dest"></select></label>
+<label>Departure <span id="et"></span><input type="datetime-local" id="depart" required></label>
+<label>Arrival <span id="at"></span><input type="datetime-local" id="arrive" required></label>
+<button class="primary" id="submit">Get forecast <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 9h15m-7-7 7 7-7 7"/></svg></button>
+</form>
+<div id="notice" role="status"></div>
+<div class="grid">
+<section class="panel"><div class="flex heading"><h2>Route forecast</h2><span id="date" class="badge"></span></div><div id="rows" aria-live="polite"></div></section>
+<aside class="panel"><div class="flex heading"><h2>Trip overview</h2><span id="duration" class="badge"></span></div>
+<div class="map"><svg viewBox="0 0 500 370" id="atlas"></svg><div class="zoom"><button aria-label="Zoom in" id="plus">+</button><button aria-label="Zoom out" id="minus">−</button></div></div>
+<div class="summary"><b id="summary"></b><div class="sub">Stop times are estimated from your schedule using typical driving times. All times are local. Forecasts use the nearest hour.</div></div></aside>
+</div>
+<footer>Weather by <a href="https://open-meteo.com/">Open-Meteo</a> · Map data by Natural Earth · Precipitation probability and wind speed shown for each stop.</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id)
+let route,stops=[],fahrenheit=false,zoom=1,focusId=null
+const zone=i=>i<4?'ET':'AT'
+function local(i,t,opts){
+ return new Date(t*1000).toLocaleString('en-US',{timeZone:i<4?'America/Toronto':'America/Moncton',...opts})
+}
+const date=s=>local(s.id,s.time,{weekday:'short',month:'short',day:'numeric'})
+function icon(code,day){
+ if(code==null)return ['Unavailable','']
+ const snow=code>=71&&code<=77||code===85||code===86
+ const label=code===0?'Clear':code===1?'Mainly clear':code===2?'Partly cloudy':code===3?'Overcast':code<50?'Fog':snow?'Snow':code>=95?'Thunderstorms':code<60?'Drizzle':code>=80?'Showers':'Rain'
+ const sun=day?'<g stroke="#ffb21a" stroke-width="2.5" stroke-linecap="round"><circle cx="21" cy="21" r="10" fill="#ffc536"/><path d="M21 3v4m0 28v4M3 21h4m28 0h4M8 8l3 3m20 20 3 3M8 34l3-3m20-20 3-3"/></g>':'<path fill="#e4af46" d="M26 5A17 17 0 1 0 38 29Q15 29 26 5"/>'
+ return [label,`<svg width="43" height="43" viewBox="0 0 44 44">
+ ${code<3?'<g transform="'+(code?'translate(1 0) scale(.73)':'')+'">'+sun+'</g>':''}
+ ${code?'<path fill="#93abc5" d="M10 29a7 7 0 0 1 0-14 10 10 0 0 1 20 1q10 0 10 7t-9 6Z"/><path fill="#c4d6e8" d="M13 32a7 7 0 1 1 2-14 10 10 0 0 1 19 0 7 7 0 1 1 1 14Z"/>':''}
+ ${snow?'<path stroke="#569bd9" stroke-width="4" stroke-linecap="round" d="M12 37h.1M22 41h.1M32 37h.1"/>':code>=95?'<path fill="#ffb419" d="M21 25h9l-6 8h5L15 44l5-10h-5Z"/>':code>=50?'<path stroke="#328beb" stroke-width="3" stroke-linecap="round" d="M14 35l-2 5m11-5-2 5m11-5-2 5"/>':code>3?'<path stroke="#9bb0bc" stroke-width="2" d="M6 36h31M12 41h21"/>':''}</svg>`]
+}
+const drop='<svg viewBox="0 0 24 24"><path fill="#5aabfc" d="M12 1Q4 12 4 15a8 8 0 0 0 16 0Q20 12 12 1"/></svg>'
+const wind='<svg viewBox="0 0 24 24" fill="none" stroke="#7591ac" stroke-width="2" stroke-linecap="round"><path d="M2 8h10a3 3 0 1 0-3-3M2 12h17a3 3 0 1 0-3-3M4 16h10a3 3 0 1 1-3 3"/></svg>'
+function render(){
+ $('rows').innerHTML=stops.map(s=>{
+ const [name,province]=route[s.id], [label,pic]=icon(s.code,s.day)
+ const temp=s.temp==null?'—':Math.round(fahrenheit?s.temp*1.8+32:s.temp)+'°'
+ return `<div class="row ${s.id===focusId?'active':''}" tabindex="0" role="button" onclick="locate(${s.id})" onkeydown="if(event.key==='Enter')this.click()"><div class="dot"></div>
+ <div><b>${name}, ${province}</b><small>${date(s)!==date(stops[0])?date(s)+' · ':''}${local(s.id,s.time,{hour:'numeric',minute:'2-digit'})} ${zone(s.id)}</small></div>
+ <div><div class="condition">${pic}${temp}</div><small>${label}</small></div>
+ <span class="metric" title="Precipitation probability">${drop}${s.rain??'—'}%</span><span class="metric" title="Wind speed">${wind}${s.wind==null?'—':Math.round(s.wind)} km/h</span></div>`
+ }).join('')
+}
+function locate(id){
+ focusId=focusId===id?null:id
+ zoom=focusId===null?1:1.6
+ render();map()
+}
+function map(){
+ const points=route.map(r=>[40+40*(r[3]+73.57),241-58*(r[2]-45.5)])
+ const [x,y]=points[focusId]||[250,185]
+ const offset=(v,w)=>Math.min(w-w/zoom,Math.max(0,v-w/zoom/2))
+ $('atlas').setAttribute('viewBox',[offset(x,500),offset(y,370),500/zoom,370/zoom].join(' '))
+ // Approximate highway bends for orientation only.
+ const bends=[
+ [[-73.25,45.57],[-72.94,45.63]],
+ [[-72.27,46.04],[-71.78,46.33],[-71.29,46.71]],
+ [[-71.12,46.77],[-70.55,46.97],[-70.04,47.19],[-69.84,47.49]],
+ [[-69.16,47.68],[-68.79,47.54]],
+ [[-67.74,47.05],[-67.69,46.73],[-67.6,46.46]],
+ [[-67.49,46.02],[-67.21,45.86],[-66.95,45.88]],
+ [[-66.36,45.86],[-65.95,45.84],[-65.5,45.93],[-65.04,46.01]],
+ [[-64.56,46.21],[-64.18,46.16],[-63.81,46.13],[-63.69,46.25],[-63.37,46.22],[-63.13,46.24]]
+ ]
+ const ids=stops.map(s=>s.id).sort((a,b)=>a-b)
+ const path=ids.flatMap((id,k)=>[points[id],...(k===ids.length-1?[]:bends[id].map(([lon,lat])=>[40+40*(lon+73.57),241-58*(lat-45.5)]))]).join(' ')
+ const labels=[[0,25],[0,-16],[-8,-16],[-12,-17],[48,-9],[-48,4],[-11,24],[0,-15],[0,27]]
+ $('atlas').innerHTML=`<image width="500" height="370" href="/map.svg"/>
+ <g font-size="13" font-weight="600" fill="#6b8976" letter-spacing="2" text-anchor="middle"><text x="87" y="85">QUÉBEC</text><text x="341" y="155">NEW</text><text x="341" y="171">BRUNSWICK</text><text x="239" y="276">MAINE</text><text x="432" y="169">PEI</text></g>
+ <path stroke="white" fill="none" stroke-width="7" d="M${path}"/><path stroke="#226be4" fill="none" stroke-width="4" stroke-linejoin="round" d="M${path}"/>
+ ${stops.map(({id},i)=>{
+ const [a,b]=points[id],[dx,dy]=labels[id],end=i===0||i===stops.length-1
+ return `<g transform="translate(${a} ${b})" style="cursor:pointer" onclick="locate(${id})"><circle r="${focusId===id?11:end?8:5}" fill="${end?'#1865df':'white'}" stroke="${end?'white':'#1865df'}" stroke-width="3"/>
+ <text x="${dx}" y="${dy}" font-size="${end?15:12}" font-weight="650" text-anchor="middle" fill="#173755" paint-order="stroke" stroke="white" stroke-width="3">${route[id][0]}</text></g>`
+ }).join('')}`
+}
+$('plus').onclick=()=>{zoom=Math.min(3,zoom+.5);map()}
+$('minus').onclick=()=>{zoom=Math.max(1,zoom-.5);map()}
+for(const id of ['c','f'])$(id).onclick=()=>{
+ fahrenheit=id==='f';$('c').classList.toggle('on',!fahrenheit);$('f').classList.toggle('on',fahrenheit);render()
+}
+function zones(){
+ $('et').textContent='('+zone($('origin').value)+')'
+ $('at').textContent='('+zone($('dest').value)+')'
+}
+async function load(){
+ const a=$('origin').value,b=$('dest').value
+ const warn=msg=>$('notice').textContent=msg
+ if(a===b)return warn('Choose two different stops.')
+ $('submit').disabled=true
+ warn('Checking hourly forecasts…')
+ try{
+ const data=await (await fetch('/trip/'+[a,b,$('depart').value,$('arrive').value].join('/'))).json()
+ if(!data)return warn('Choose valid local times with arrival after departure and within 48 hours. Avoid the daylight saving transition hour.')
+ stops=data.stops
+ const first=stops[0],last=stops.at(-1),minutes=(last.time-first.time)/60
+ $('date').textContent=date(first)
+ $('duration').textContent=Math.floor(minutes/60)+' hr '+minutes%60+' min'
+ $('summary').textContent=route[a][0]+' → '+route[b][0]+' · '+stops.length+' stops'
+ warn(data.offline?'Weather service unavailable. Showing stop times only. Retry with Get forecast.':stops.some(s=>s.temp==null)?'Some forecasts are unavailable. Choose dates within the next 15 days.':'')
+ focusId=null;zoom=1;render();map()
+ }catch{warn('Unable to load trip. Please retry.')}finally{$('submit').disabled=false}
+}
+$('planner').onsubmit=e=>{e.preventDefault();load()}
+async function init(){
+ const data=await (await fetch('/api/route')).json()
+ route=data.route
+ for(const id of ['origin','dest']){
+ route.forEach(([name,p],i)=>$(id).add(new Option(name+', '+p,i)))
+ $(id).onchange=zones
+ }
+ $('dest').value=8;zones()
+ const tomorrow=new Date((data.now+86400)*1000).toLocaleDateString('sv-SE',{timeZone:'America/Toronto'})
+ $('depart').value=tomorrow+'T06:00';$('arrive').value=tomorrow+'T20:15'
+ await load()
+}
+init().catch(()=>$('notice').textContent='Unable to load the route. Reload to retry.')
+</script></html>
