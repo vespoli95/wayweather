@@ -3,6 +3,7 @@ import { route, type Stop } from "./planner.ts";
 const fields = [
   "temperature_2m",
   "precipitation_probability",
+  "precipitation",
   "weather_code",
   "wind_speed_10m",
   "is_day",
@@ -66,11 +67,33 @@ export async function forecast(): Promise<Forecast | null> {
 export function conditions({ id, time }: Stop, data: Forecast | null) {
   const h = data?.[id].hourly;
   const i = h?.time.indexOf(Math.round(time / 3600000) * 3600) ?? -1;
+  // Open-Meteo labels an accumulated hour by its end, e.g. 10:15 uses 11:00.
+  const end = (Math.floor(time / 3600000) + 1) * 3600;
+  const period = h?.time.indexOf(end) ?? -1;
   return {
     temp: h?.temperature_2m[i],
-    rain: h?.precipitation_probability[i],
+    chance: h?.precipitation_probability[period],
+    amount: h?.precipitation[period],
     wind: h?.wind_speed_10m[i],
-    code: h?.weather_code[i],
+    code: h?.weather_code[period],
     day: h?.is_day[i],
+  };
+}
+
+export function temperature(
+  temp: number | null | undefined,
+  fahrenheit: boolean,
+) {
+  return temp == null
+    ? "—"
+    : Math.round(fahrenheit ? temp * 1.8 + 32 : temp) + "°";
+}
+export function precipitation({
+  chance,
+  amount,
+}: ReturnType<typeof conditions>) {
+  return {
+    probability: chance == null ? "—" : chance + "%",
+    total: amount == null ? "—" : amount + " mm",
   };
 }

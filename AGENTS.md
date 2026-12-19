@@ -1,0 +1,1 @@
+- commit and push after every feature implemented / bug fixed

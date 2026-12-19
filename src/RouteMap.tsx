@@ -1,11 +1,22 @@
+import {
+  conditions,
+  temperature,
+  precipitation,
+  type Forecast,
+} from "./weather";
+import { Condition, describe } from "./icons";
 import { route, type Stop } from "./planner";
 export function RouteMap({
   stops,
+  data,
+  fahrenheit,
   focusId,
   zoom,
   locate,
 }: {
   stops: Stop[];
+  data: Forecast | null;
+  fahrenheit: boolean;
   focusId: number | null;
   zoom: number;
   locate: (id: number) => void;
@@ -78,16 +89,17 @@ export function RouteMap({
           ])),
     ])
     .join(" ");
+  // Fixed label centres keep the nine forecasts clear of the highway.
   const labels = [
-    [0, 25],
-    [0, -16],
-    [-8, -16],
-    [-12, -17],
-    [48, -9],
-    [-48, 4],
-    [-11, 24],
-    [0, -15],
-    [0, 27],
+    [70, 296],
+    [68, 129],
+    [120, 61],
+    [280, 42],
+    [354, 103],
+    [206, 264],
+    [323, 328],
+    [410, 165],
+    [429, 251],
   ];
   return (
     <svg id="atlas" viewBox={viewBox}>
@@ -96,32 +108,9 @@ export function RouteMap({
         height="370"
         href={import.meta.env.BASE_URL + "map.svg"}
       />
-      <g
-        fontSize="13"
-        fontWeight="600"
-        fill="#6b8976"
-        letterSpacing="2"
-        textAnchor="middle"
-      >
-        <text x="87" y="85">
-          QUÉBEC
-        </text>
-        <text x="341" y="155">
-          NEW
-        </text>
-        <text x="341" y="171">
-          BRUNSWICK
-        </text>
-        <text x="239" y="276">
-          MAINE
-        </text>
-        <text x="432" y="169">
-          PEI
-        </text>
-      </g>
       <path stroke="white" fill="none" strokeWidth="7" d={`M${path}`} />
       <path
-        stroke="#226be4"
+        stroke="#09664c"
         fill="none"
         strokeWidth="4"
         strokeLinejoin="round"
@@ -129,34 +118,90 @@ export function RouteMap({
       />
       {stops.map(({ id }, i) => {
         const [a, b] = points[id],
-          [dx, dy] = labels[id],
+          [cx, cy] = labels[id],
           end = i === 0 || i === stops.length - 1;
+        const weather = conditions(stops[i], data);
+        const temp = temperature(weather.temp, fahrenheit);
+        const { probability, total } = precipitation(weather);
+        const selected = id === focusId;
+        const name = route[id][0];
+        const label = [name, describe(weather), temp, probability, total].join(
+          ", ",
+        );
         return (
           <g
             key={id}
-            transform={`translate(${a} ${b})`}
-            style={{ cursor: "pointer" }}
+            role="button"
+            tabIndex={0}
+            aria-label={label}
+            aria-pressed={selected}
+            className="marker"
             onClick={() => locate(id)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                locate(id);
+              }
+            }}
           >
+            <title>{label}</title>
+            <line
+              x1={a}
+              y1={b}
+              x2={cx}
+              y2={cy}
+              stroke="#265f51"
+              strokeWidth="1.5"
+            />
             <circle
-              r={focusId === id ? 11 : end ? 8 : 5}
-              fill={end ? "#1865df" : "white"}
-              stroke={end ? "white" : "#1865df"}
+              cx={a}
+              cy={b}
+              r={selected ? 10 : end ? 8 : 5}
+              fill={end ? "#09664c" : "white"}
+              stroke={end ? "white" : "#09664c"}
               strokeWidth="3"
             />
-            <text
-              x={dx}
-              y={dy}
-              fontSize={end ? 15 : 12}
-              fontWeight="650"
+            <g
+              transform={`translate(${cx} ${cy})`}
               textAnchor="middle"
-              fill="#173755"
-              paintOrder="stroke"
-              stroke="white"
-              strokeWidth="3"
+              fill="#163e36"
             >
-              {route[id][0]}
-            </text>
+              <rect
+                x="-64"
+                y="-29"
+                width="128"
+                height="58"
+                rx="11"
+                fill={selected ? "#fff1bc" : "#fffefa"}
+                stroke={selected ? "#b2731a" : "#92b7a8"}
+              />
+              <text
+                y="-9"
+                fontSize={name.length > 12 ? 12.8 : 15}
+                fontWeight="700"
+              >
+                {name}
+              </text>
+              <g transform="translate(-58 -5) scale(.68)">
+                <Condition {...weather} />
+              </g>
+              <text
+                x="-10"
+                y="16"
+                fontSize={temp.length > 3 ? 15 : 18}
+                fontWeight="700"
+              >
+                {temp}
+              </text>
+              <g fontSize="13" fontWeight="600" fill="#246083">
+                <text x="36" y="6">
+                  {probability}
+                </text>
+                <text x="35" y="21" fontSize={total.length > 6 ? 11 : 13}>
+                  {total}
+                </text>
+              </g>
+            </g>
           </g>
         );
       })}

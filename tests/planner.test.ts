@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { plan } from "../src/planner.ts";
+import { plan, editDate } from "../src/planner.ts";
 import { conditions } from "../src/weather.ts";
 
 const trip = {
@@ -53,13 +53,33 @@ test("weather rounds half hours up and handles missing data", () => {
         wind_speed_10m: [0, 0],
         weather_code: [1, 1],
         is_day: [0, 0],
-        precipitation_probability: [0, null],
+        precipitation: [0, 1.2],
+        precipitation_probability: [0, 70],
       },
     },
   ];
   const stop = { id: 0, time: 1800000 };
+  for (const time of [0, 900000, 3599999]) {
+    const weather = conditions({ id: 0, time }, data);
+    assert.equal(weather.chance, 70);
+    assert.equal(weather.amount, 1.2);
+  }
+  assert.equal(conditions({ id: 0, time: 3600000 }, data).chance, undefined);
   assert.equal(conditions(stop, data).temp, 2);
   assert.equal(conditions({ ...stop, time: 1799999 }, data).temp, 1);
   assert.equal(conditions({ ...stop, time: 7200000 }, data).temp, undefined);
   assert.equal(conditions(stop, null).temp, undefined);
+});
+
+test("linked dates preserve local times and can be unlinked for overnight trips", () => {
+  const next = editDate(trip, "arrive", "2026-12-13", true);
+  assert.equal(next.depart, "2026-12-13T06:00");
+  assert.equal(
+    editDate(next, "depart", "2026-12-14", true).arrive,
+    "2026-12-14T20:15",
+  );
+  assert.equal(
+    editDate(next, "depart", "2026-12-12", false).arrive,
+    next.arrive,
+  );
 });

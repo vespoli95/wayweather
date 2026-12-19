@@ -1,7 +1,13 @@
 import { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
-import { defaultTrip, plan, route, zone, type Stop } from "./planner";
-import { conditions, forecast, type Forecast } from "./weather";
+import { editDate, defaultTrip, plan, route, zone, type Stop } from "./planner";
+import {
+  temperature,
+  precipitation,
+  conditions,
+  forecast,
+  type Forecast,
+} from "./weather";
 import { Condition, describe, drop, wind } from "./icons";
 import { RouteMap } from "./RouteMap";
 import "./style.css";
@@ -18,6 +24,7 @@ const date = (s: Stop) =>
   local(s, { weekday: "short", month: "short", day: "numeric" });
 function App() {
   const [trip, setTrip] = useState(defaultTrip);
+  const [sameDay, setSameDay] = useState(true);
   const [stops, setStops] = useState(() => plan(trip));
   const [data, setData] = useState<Forecast | null>(null);
   const [loading, setLoading] = useState(true);
@@ -76,7 +83,7 @@ function App() {
             <svg width="45" height="43" viewBox="0 0 48 44">
               <circle cx="32" cy="13" r="11" fill="#ffb82e" />
               <path
-                fill="#1969e5"
+                fill="#15654e"
                 d="M10 37a10 10 0 0 1-1-20A13 13 0 0 1 34 18a10 10 0 1 1 3 19Z"
               />
               <path
@@ -134,20 +141,55 @@ function App() {
             </label>
           ))}
           {(["depart", "arrive"] as const).map((key) => (
-            <label key={key}>
-              {key === "depart" ? "Departure" : "Arrival"}{" "}
-              <span>
-                ({shortZone(key === "depart" ? trip.origin : trip.dest)})
-              </span>
-              <input
-                type="datetime-local"
-                id={key}
-                required
-                value={trip[key]}
-                onChange={(e) => setTrip({ ...trip, [key]: e.target.value })}
-              />
-            </label>
+            <div className="when" key={key}>
+              <label htmlFor={key}>
+                {key === "depart" ? "Departure" : "Arrival"}{" "}
+                <span>
+                  ({shortZone(key === "depart" ? trip.origin : trip.dest)})
+                </span>
+              </label>
+              <div className="clock">
+                <input
+                  type="date"
+                  id={key}
+                  required
+                  value={trip[key].split("T")[0]}
+                  onChange={(e) =>
+                    setTrip(editDate(trip, key, e.target.value, sameDay))
+                  }
+                />
+                <input
+                  type="time"
+                  aria-label={
+                    key === "depart" ? "Departure time" : "Arrival time"
+                  }
+                  id={key + "Time"}
+                  required
+                  value={trip[key].split("T")[1]}
+                  onChange={(e) =>
+                    setTrip({
+                      ...trip,
+                      [key]: trip[key].split("T")[0] + "T" + e.target.value,
+                    })
+                  }
+                />
+              </div>
+            </div>
           ))}
+          <label className="linked">
+            <input
+              type="checkbox"
+              checked={sameDay}
+              onChange={(e) => {
+                setSameDay(e.target.checked);
+                if (e.target.checked)
+                  setTrip(
+                    editDate(trip, "depart", trip.depart.split("T")[0], true),
+                  );
+              }}
+            />{" "}
+            Same day
+          </label>
           <button className="primary" id="submit" disabled={loading}>
             Get forecast{" "}
             <svg
@@ -172,16 +214,18 @@ function App() {
                 {date(first)}
               </span>
             </div>
+            <div className="legend">
+              <span>Stop · local time</span>
+              <span>Weather</span>
+              <span>Precip.</span>
+              <span>Wind</span>
+            </div>
             <div id="rows" aria-live="polite">
               {stops.map((s) => {
                 const [name, p] = route[s.id],
                   weather = conditions(s, data);
-                const temp =
-                  weather.temp == null
-                    ? "—"
-                    : Math.round(
-                        fahrenheit ? weather.temp * 1.8 + 32 : weather.temp,
-                      ) + "°";
+                const temp = temperature(weather.temp, fahrenheit);
+                const { probability, total } = precipitation(weather);
                 return (
                   <div
                     key={s.id}
@@ -202,8 +246,8 @@ function App() {
                       <b>
                         {name}, {p}
                       </b>
-                      <small>
-                        {date(s) !== date(first) ? date(s) + " · " : ""}
+                      <small className="eta">
+                        {date(s) !== date(first) && <span>{date(s)}</span>}
                         {local(s, { hour: "numeric", minute: "2-digit" })}{" "}
                         {shortZone(s.id)}
                       </small>
@@ -215,10 +259,16 @@ function App() {
                       </div>
                       <small>{describe(weather)}</small>
                     </div>
-                    <span className="metric" title="Precipitation probability">
-                      {drop}
-                      {weather.rain ?? "—"}%
-                    </span>
+                    <div
+                      className="precip"
+                      title="Chance of more than 0.1 mm and forecast amount during this hour"
+                    >
+                      <span className="metric">
+                        {drop}
+                        {probability}
+                      </span>
+                      <small>{total}</small>
+                    </div>
                     <span className="metric" title="Wind speed">
                       {wind}
                       {weather.wind == null
@@ -239,7 +289,11 @@ function App() {
               </span>
             </div>
             <div className="map">
-              <RouteMap {...{ stops, focusId, zoom, locate }} />
+              <RouteMap
+                {...{ stops, focusId, zoom, locate, data, fahrenheit }}
+              />
+            </div>
+            <div className="summary">
               <div className="zoom">
                 <button
                   aria-label="Zoom in"
@@ -256,24 +310,27 @@ function App() {
                   −
                 </button>
               </div>
-            </div>
-            <div className="summary">
               <b id="summary">
                 {route[first.id][0]} → {route[last.id][0]} · {stops.length}{" "}
                 stops
               </b>
               <div className="sub">
                 Stop times are estimated from your schedule using typical
-                driving times. All times are local. Forecasts use the nearest
-                hour.
+                driving times. Temperature and wind use the nearest hour.
+              </div>
+              <div className="sub">
+                Precipitation shows the chance of more than 0.1 mm and the
+                forecast amount for the hour of each stop, including snow as
+                water. A 10:15 stop uses 10–11 AM. The percentage comes from
+                multiple simulations, so there can be a chance of precipitation
+                even when the amount forecast is 0 mm.
               </div>
             </div>
           </aside>
         </div>
         <footer>
           Weather by <a href="https://open-meteo.com/">Open-Meteo</a> · Map data
-          by Natural Earth · Precipitation probability and wind speed shown for
-          each stop.
+          by Natural Earth
         </footer>
       </main>
     </>

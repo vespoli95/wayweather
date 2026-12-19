@@ -51,3 +51,17 @@ export function plan({
   });
 }
 export type Stop = ReturnType<typeof plan>[number];
+
+export function editDate(
+  trip: ReturnType<typeof defaultTrip>,
+  key: "depart" | "arrive",
+  date: string,
+  sameDay: boolean,
+) {
+  const other = key === "depart" ? "arrive" : "depart";
+  return {
+    ...trip,
+    [key]: date + "T" + trip[key].split("T")[1],
+    [other]: sameDay ? date + "T" + trip[other].split("T")[1] : trip[other],
+  };
+}
